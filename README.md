@@ -4,6 +4,7 @@
 [![macOS Apple Silicon](https://img.shields.io/badge/macOS-Apple%20Silicon-000000.svg?logo=apple)](https://support.apple.com/mac)
 [![FFmpeg](https://img.shields.io/badge/ffmpeg-VideoToolbox%20%7C%20ProRes%204444-green.svg)](https://ffmpeg.org/)
 [![Tests](https://img.shields.io/badge/tests-pytest-brightgreen.svg)](#development--testing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [English](#english) | [日本語](#日本語)
 
@@ -200,6 +201,10 @@ python scripts/generate_sample_csv.py -o samples/sample_tsukuba_aim.csv
 pytest -v
 ```
 
+### License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ---
 
 <a id="日本語"></a>
@@ -385,3 +390,7 @@ python scripts/generate_sample_csv.py -o samples/sample_tsukuba_aim.csv
 # ユニットテストの実行
 pytest -v
 ```
+
+### ライセンス
+
+このプロジェクトは [MIT License](LICENSE) のもとで公開されています。
