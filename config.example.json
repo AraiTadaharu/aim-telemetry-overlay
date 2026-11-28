@@ -1,0 +1,23 @@
+{
+  "channels": {
+    "speed": null,
+    "rpm": null,
+    "water_temp": null,
+    "throttle": null,
+    "brake": null,
+    "gear": null
+  },
+  "beacon_markers": null,
+  "brake_max": 100.0,
+  "rpm_max": 8500,
+  "rpm_redline": 7500,
+  "water_temp_warn": 100.0,
+  "min_valid_lap_sec": 30.0,
+  "lap_hold_sec": 5.0,
+  "fps": 59.94,
+  "width": 1920,
+  "height": 1080,
+  "lap_hud_position": "top-left",
+  "font_path": null,
+  "workers": null
+}

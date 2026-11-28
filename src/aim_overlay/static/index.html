@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiM Telemetry Overlay Studio</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --panel: #141822;
+      --panel-2: #1b202e;
+      --border: #2a3142;
+      --text: #eef2f8;
+      --muted: #8b95ab;
+      --accent: #38bdf8;
+      --accent-2: #bf5af2;
+      --green: #00e676;
+      --amber: #ffd60a;
+      --red: #ff3b30;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(20, 24, 34, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      padding: 18px 24px;
+      max-width: 1660px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .row { margin-bottom: 10px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #07131c; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--green); color: #052010; }
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .preview-stage {
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .timeline-bar input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    tr.clickable:hover { background: rgba(56, 189, 248, 0.08); cursor: pointer; }
+    tr.best-lap td { color: var(--accent-2); font-weight: 600; }
+    .progress-wrap {
+      height: 10px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s;
+    }
+    .status-line { font-size: 12px; color: var(--muted); }
+    .err { color: var(--red); font-size: 12px; margin-top: 6px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); margin: 6px 0; }
+    .chk-row input { width: auto; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AiM Telemetry Overlay Studio <span class="pill">CSV / XRK / XRZ</span></h1>
+    <span id="sessionSummary" class="status-line">ファイルを読み込んでください</span>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar: Input, Mapping, Config, Render -->
+    <div>
+      <div class="card">
+        <h2>1. ログファイル読込</h2>
+        <div id="dropzone" class="dropzone">
+          CSV / XRK / XRZ をここにドロップ、または選択
+          <div style="margin-top:8px;">
+            <input id="fileUploadInput" type="file" accept=".csv,.xrk,.xrz" />
+          </div>
+        </div>
+        <div class="row">
+          <label for="filePath">ローカルファイルパス</label>
+          <div style="display:flex; gap:8px;">
+            <input id="filePath" type="text" placeholder="/path/to/session.csv or .xrk" value="samples/sample_tsukuba_aim.csv" />
+            <button class="btn-primary" id="inspectBtn">読込</button>
+          </div>
+        </div>
+        <div id="inspectError" class="err"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. チャンネルマッピング</h2>
+        <div class="grid-2">
+          <div class="row"><label>Speed (km/h)</label><select id="map_speed"></select></div>
+          <div class="row"><label>RPM</label><select id="map_rpm"></select></div>
+          <div class="row"><label>Water Temp (℃)</label><select id="map_water_temp"></select></div>
+          <div class="row"><label>Throttle (%)</label><select id="map_throttle"></select></div>
+          <div class="row"><label>Brake</label><select id="map_brake"></select></div>
+          <div class="row"><label>Gear</label><select id="map_gear"></select></div>
+          <div class="row"><label>Lat Acc (横G)</label><select id="map_lat_acc"></select></div>
+          <div class="row"><label>Lon Acc (前後G)</label><select id="map_lon_acc"></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. ゲージ・正規化設定</h2>
+        <div class="grid-3">
+          <div class="row"><label>RPM Max</label><input id="rpmMax" type="number" value="8500" /></div>
+          <div class="row"><label>Redline</label><input id="rpmRedline" type="number" value="7500" /></div>
+          <div class="row"><label>水温警告 (℃)</label><input id="waterWarn" type="number" value="100" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="row"><label>Throttle Min</label><input id="thrMin" type="number" step="0.1" value="0" /></div>
+          <div class="row"><label>Throttle Max</label><input id="thrMax" type="number" step="0.1" value="100" /></div>
+          <div class="row"><label>Brake Max</label><input id="brkMax" type="number" step="0.1" value="100" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="row"><label>G-Meter Max (G)</label><input id="gMax" type="number" step="0.1" value="1.5" /></div>
+          <div class="row"><label>Hold秒数</label><input id="lapHoldSec" type="number" step="0.5" value="5.0" /></div>
+          <div class="row"><label>最短有効ラップ</label><input id="minValidLap" type="number" step="1" value="30" /></div>
+        </div>
+        <div class="grid-2">
+          <label class="chk-row"><input id="showGMeter" type="checkbox" checked /> 加速度メーターを表示</label>
+          <label class="chk-row"><input id="invertLat" type="checkbox" /> 横G反転</label>
+          <label class="chk-row"><input id="invertLon" type="checkbox" /> 前後G反転</label>
+          <div class="row">
+            <select id="lapHudPos">
+              <option value="top-left">ラップHUD: 左上</option>
+              <option value="top-right">ラップHUD: 右上</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. 動画出力設定 & 実行</h2>
+        <div class="grid-3">
+          <div class="row">
+            <label>フォーマット</label>
+            <select id="outFormat">
+              <option value="prores">ProRes 4444 (.mov)</option>
+              <option value="webm">VP9 透過 (.webm)</option>
+              <option value="greenscreen">クロマキー (.mp4)</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>解像度</label>
+            <select id="outRes">
+              <option value="1920x1080">1920x1080</option>
+              <option value="3840x2160">3840x2160 (4K)</option>
+              <option value="1280x720">1280x720</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>FPS</label>
+            <select id="outFps">
+              <option value="59.94">59.94</option>
+              <option value="60">60</option>
+              <option value="29.97">29.97</option>
+              <option value="30">30</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="row">
+            <label>切出ラップ番号</label>
+            <input id="clipLap" type="number" placeholder="全区間(空欄)" />
+          </div>
+          <div class="row">
+            <label>開始秒 (--start)</label>
+            <input id="clipStart" type="number" step="0.1" placeholder="自動" />
+          </div>
+          <div class="row">
+            <label>終了秒 (--end)</label>
+            <input id="clipEnd" type="number" step="0.1" placeholder="自動" />
+          </div>
+        </div>
+        <div class="row">
+          <label>出力先パス（空欄で自動命名）</label>
+          <input id="outPath" type="text" placeholder="/path/to/output.mov" />
+        </div>
+        <label class="chk-row"><input id="useHw" type="checkbox" checked /> Apple VideoToolbox ハードウェアエンコードを使用 (ProRes 4444 / H.264)</label>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="btn-success" id="renderBtn" style="flex:1;">動画生成を開始</button>
+        </div>
+        <div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="jobStatus" class="status-line">待機中</div>
+        <div id="downloadWrap" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Right Area: Preview Stage & Laps Table -->
+    <div>
+      <div class="card">
+        <h2>
+          ライブプレビュー
+          <span style="display:flex; gap:8px; align-items:center; text-transform:none;">
+            <select id="previewBg" style="width:auto; padding:4px 8px; font-size:12px;">
+              <option value="dark">背景: ダーク</option>
+              <option value="checkerboard">背景: チェッカーボード</option>
+              <option value="transparent">背景: 完全透過</option>
+            </select>
+            <button class="btn-secondary" id="refreshPreviewBtn" style="padding:5px 10px; font-size:12px;">更新</button>
+          </span>
+        </h2>
+        <div class="preview-stage">
+          <img id="previewImg" alt="Telemetry Preview" />
+        </div>
+        <div class="timeline-bar">
+          <span class="mono" style="font-size:12px;" id="timeMinLabel">0.0s</span>
+          <input id="timeSlider" type="range" min="0" max="100" step="0.1" value="0" />
+          <input id="timeInput" type="number" step="0.1" value="0" style="width:92px;" class="mono" />
+          <span class="mono" style="font-size:12px;" id="timeMaxLabel">100.0s</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>検出ラップ一覧 <span style="font-weight:400; text-transform:none;">行クリックでプレビュー移動・切出指定</span></h2>
+        <div style="max-height: 360px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ラップ</th>
+                <th>開始 (s)</th>
+                <th>終了 (s)</th>
+                <th>タイム</th>
+                <th>判定</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="lapsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHANNEL_KEYS = ["speed", "rpm", "water_temp", "throttle", "brake", "gear", "lat_acc", "lon_acc"];
+    let currentInspect = null;
+    let previewTimer = null;
+    let jobPollTimer = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function gatherConfig() {
+      const channels = {};
+      for (const k of CHANNEL_KEYS) {
+        const val = el(`map_${k}`).value;
+        channels[k] = val ? val : null;
+      }
+      const [w, h] = el("outRes").value.split("x").map(Number);
+      return {
+        channels,
+        throttle_min: Number(el("thrMin").value) || 0,
+        throttle_max: Number(el("thrMax").value) || 100,
+        brake_max: Number(el("brkMax").value) || 100,
+        rpm_max: parseInt(el("rpmMax").value, 10) || 8500,
+        rpm_redline: parseInt(el("rpmRedline").value, 10) || 7500,
+        water_temp_warn: Number(el("waterWarn").value) || 100,
+        g_max: Number(el("gMax").value) || 1.5,
+        invert_lat_acc: el("invertLat").checked,
+        invert_lon_acc: el("invertLon").checked,
+        show_g_meter: el("showGMeter").checked,
+        lap_hold_sec: Number(el("lapHoldSec").value) || 5.0,
+        min_valid_lap_sec: Number(el("minValidLap").value) || 30.0,
+        lap_hud_position: el("lapHudPos").value,
+        fps: Number(el("outFps").value) || 59.94,
+        width: w || 1920,
+        height: h || 1080,
+        allow_missing_channels: true
+      };
+    }
+
+    function populateChannelSelects(columns, mapped) {
+      for (const k of CHANNEL_KEYS) {
+        const sel = el(`map_${k}`);
+        sel.innerHTML = "";
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "-- 未収録 / なし --";
+        sel.appendChild(emptyOpt);
+        for (const c of columns) {
+          const opt = document.createElement("option");
+          opt.value = c.name;
+          const rangeStr = c.min !== null ? ` [${c.min}..${c.max}]` : "";
+          opt.textContent = `${c.name}${c.unit ? " (" + c.unit + ")" : ""}${rangeStr}`;
+          sel.appendChild(opt);
+        }
+        sel.value = mapped[k] || "";
+      }
+    }
+
+    async function inspectFile(resetChannels = true) {
+      el("inspectError").textContent = "";
+      const filePath = el("filePath").value.trim();
+      if (!filePath) return;
+      const cfg = gatherConfig();
+      if (resetChannels) {
+        cfg.channels = {};
+      }
+      try {
+        const res = await fetch("/api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file_path: filePath, config: cfg })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Inspect failed");
+        currentInspect = data;
+        populateChannelSelects(data.columns, data.mapped_channels);
+        if (resetChannels) {
+          el("clipLap").value = "";
+          el("clipStart").value = "";
+          el("clipEnd").value = "";
+          const thrCol = data.columns.find((c) => c.name === data.mapped_channels.throttle);
+          if (thrCol && thrCol.name === "OBDII_PPS" && thrCol.max !== null && thrCol.max > 105) {
+            el("thrMin").value = thrCol.min !== null ? Math.floor(thrCol.min) : 0;
+            el("thrMax").value = Math.ceil(thrCol.max);
+          } else if (thrCol && thrCol.max !== null && thrCol.max <= 105) {
+            el("thrMin").value = 0;
+            el("thrMax").value = 100;
+          }
+        }
+
+        el("sessionSummary").textContent =
+          `${data.rows.toLocaleString()}行 | ${data.duration.toFixed(1)}s | ${data.sample_rate_hz || "?"}Hz | ` +
+          `${data.metadata.Vehicle || ""} ${data.metadata.Venue || ""}`;
+
+        el("timeSlider").min = data.time_min;
+        el("timeSlider").max = data.time_max;
+        el("timeMinLabel").textContent = `${data.time_min.toFixed(1)}s`;
+        el("timeMaxLabel").textContent = `${data.time_max.toFixed(1)}s`;
+
+        const defaultTs = data.beacon_markers.length > 1
+          ? Math.min(data.time_max, data.beacon_markers[1] + 1.5)
+          : Math.min(data.time_max, data.time_min + 5.0);
+        el("timeSlider").value = defaultTs;
+        el("timeInput").value = defaultTs.toFixed(2);
+
+        renderLapsTable(data.laps);
+        await refreshPreview();
+      } catch (err) {
+        el("inspectError").textContent = err.message;
+      }
+    }
+
+    function renderLapsTable(laps) {
+      const tbody = el("lapsBody");
+      tbody.innerHTML = "";
+      for (const lap of laps) {
+        const tr = document.createElement("tr");
+        tr.className = "clickable" + (lap.is_best ? " best-lap" : "");
+        const status = lap.lap_number === 0 ? "Outlap" :
+          lap.is_best ? "BEST LAP" :
+          !lap.completed ? "In-lap" :
+          lap.is_valid ? "Valid" : "Invalid";
+        tr.innerHTML = `
+          <td>${lap.label}</td>
+          <td class="mono">${lap.start_time.toFixed(2)}</td>
+          <td class="mono">${lap.end_time.toFixed(2)}</td>
+          <td class="mono">${lap.formatted_time}</td>
+          <td>${status}</td>
+          <td>
+            <button class="btn-secondary" style="padding:3px 7px; font-size:11px;" data-jump="${lap.start_time}">開始</button>
+            <button class="btn-secondary" style="padding:3px 7px; font-size:11px;" data-hold="${lap.end_time + 1.5}">通過後</button>
+            <button class="btn-secondary" style="padding:3px 7px; font-size:11px;" data-lap="${lap.lap_number}">切出</button>
+          </td>
+        `;
+        tr.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (btn?.dataset.jump !== undefined) {
+            jumpPreview(Number(btn.dataset.jump));
+          } else if (btn?.dataset.hold !== undefined) {
+            jumpPreview(Number(btn.dataset.hold));
+          } else if (btn?.dataset.lap !== undefined) {
+            el("clipLap").value = btn.dataset.lap;
+            el("clipStart").value = "";
+            el("clipEnd").value = "";
+          } else {
+            jumpPreview(lap.start_time + Math.min(5.0, lap.duration * 0.5));
+          }
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    function jumpPreview(ts) {
+      const clamped = Math.max(Number(el("timeSlider").min), Math.min(Number(el("timeSlider").max), ts));
+      el("timeSlider").value = clamped;
+      el("timeInput").value = clamped.toFixed(2);
+      refreshPreview();
+    }
+
+    async function refreshPreview() {
+      const filePath = el("filePath").value.trim();
+      if (!filePath) return;
+      const res = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          file_path: filePath,
+          timestamp: Number(el("timeInput").value) || 0,
+          preview_bg: el("previewBg").value,
+          config: gatherConfig()
+        })
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const img = el("previewImg");
+      if (img.dataset.objUrl) URL.revokeObjectURL(img.dataset.objUrl);
+      img.src = url;
+      img.dataset.objUrl = url;
+    }
+
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(refreshPreview, 120);
+    }
+
+    async function uploadSelectedFile(file) {
+      const fd = new FormData();
+      fd.append("file", file);
+      el("inspectError").textContent = "アップロード中...";
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        el("inspectError").textContent = data.detail || "Upload failed";
+        return;
+      }
+      el("inspectError").textContent = "";
+      el("filePath").value = data.file_path;
+      await inspectFile(true);
+    }
+
+    async function startRender() {
+      const filePath = el("filePath").value.trim();
+      if (!filePath) return;
+      el("downloadWrap").innerHTML = "";
+      el("renderBtn").disabled = true;
+
+      const lapVal = el("clipLap").value.trim();
+      const startVal = el("clipStart").value.trim();
+      const endVal = el("clipEnd").value.trim();
+
+      const payload = {
+        file_path: filePath,
+        output_path: el("outPath").value.trim() || null,
+        format: el("outFormat").value,
+        use_hw: el("useHw").checked,
+        lap_number: lapVal !== "" ? parseInt(lapVal, 10) : null,
+        start_sec: startVal !== "" ? Number(startVal) : null,
+        end_sec: endVal !== "" ? Number(endVal) : null,
+        config: gatherConfig()
+      };
+
+      const res = await fetch("/api/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        el("jobStatus").textContent = `エラー: ${data.detail}`;
+        el("renderBtn").disabled = false;
+        return;
+      }
+      pollJob(data.job_id);
+    }
+
+    function pollJob(jobId) {
+      clearInterval(jobPollTimer);
+      jobPollTimer = setInterval(async () => {
+        const res = await fetch(`/api/jobs/${jobId}`);
+        const job = await res.json();
+        el("progressFill").style.width = `${job.percent}%`;
+        if (job.status === "running" || job.status === "queued") {
+          const eta = job.eta_sec !== null ? ` / 残り ${job.eta_sec}s` : "";
+          el("jobStatus").textContent =
+            `エンコード中: ${job.completed_frames.toLocaleString()} / ${job.total_frames.toLocaleString()} (${job.percent}% | ${job.fps} fps${eta})`;
+        } else if (job.status === "completed") {
+          clearInterval(jobPollTimer);
+          el("renderBtn").disabled = false;
+          el("jobStatus").textContent = `完了: ${job.output_path}`;
+          el("downloadWrap").innerHTML =
+            `<a href="/api/download/${jobId}" style="color:var(--accent); font-size:13px;">生成ファイルをダウンロード</a>`;
+        } else if (job.status === "failed") {
+          clearInterval(jobPollTimer);
+          el("renderBtn").disabled = false;
+          el("jobStatus").textContent = `失敗: ${job.error}`;
+        }
+      }, 600);
+    }
+
+    el("inspectBtn").addEventListener("click", () => inspectFile(true));
+    el("refreshPreviewBtn").addEventListener("click", refreshPreview);
+    el("renderBtn").addEventListener("click", startRender);
+    el("previewBg").addEventListener("change", refreshPreview);
+    el("timeSlider").addEventListener("input", (e) => {
+      el("timeInput").value = Number(e.target.value).toFixed(2);
+      schedulePreview();
+    });
+    el("timeInput").addEventListener("change", (e) => {
+      el("timeSlider").value = e.target.value;
+      refreshPreview();
+    });
+
+    for (const k of CHANNEL_KEYS) {
+      el(`map_${k}`).addEventListener("change", refreshPreview);
+    }
+    for (const id of ["rpmMax", "rpmRedline", "waterWarn", "thrMin", "thrMax", "brkMax", "gMax", "lapHoldSec", "showGMeter", "invertLat", "invertLon", "lapHudPos"]) {
+      el(id).addEventListener("change", schedulePreview);
+    }
+
+    el("fileUploadInput").addEventListener("change", (e) => {
+      if (e.target.files.length > 0) uploadSelectedFile(e.target.files[0]);
+    });
+    const dz = el("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) uploadSelectedFile(e.dataTransfer.files[0]);
+    });
+
+    // Auto-inspect default sample file if available
+    inspectFile();
+  </script>
+</body>
+</html>

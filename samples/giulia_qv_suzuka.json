@@ -1,0 +1,21 @@
+{
+  "channels": {
+    "speed": "GPS Speed",
+    "rpm": "OBDII_RPM",
+    "water_temp": "OBDII_ECT",
+    "throttle": "OBDII_PPS",
+    "brake": null,
+    "gear": null
+  },
+  "throttle_min": 8.0,
+  "throttle_max": 144.0,
+  "rpm_max": 7500,
+  "rpm_redline": 6800,
+  "water_temp_warn": 103.0,
+  "min_valid_lap_sec": 30.0,
+  "lap_hold_sec": 5.0,
+  "fps": 59.94,
+  "width": 1920,
+  "height": 1080,
+  "allow_missing_channels": true
+}

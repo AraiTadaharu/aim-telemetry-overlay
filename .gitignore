@@ -1,0 +1,20 @@
+# Python / Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# macOS / Editor
+.DS_Store
+
+# Runtime uploads & large generated video outputs
+.aim_overlay_uploads/
+samples/*.mov
+samples/*.mp4
+samples/*.webm
+samples/*.xrk
+samples/*.xrz
