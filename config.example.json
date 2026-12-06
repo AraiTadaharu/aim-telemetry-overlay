@@ -20,6 +20,23 @@
   "invert_lat_acc": false,
   "invert_lon_acc": false,
   "show_g_meter": true,
+  "smoothing": {
+    "throttle": {
+      "enabled": true,
+      "process_noise": 500.0,
+      "measurement_noise": 4.0
+    },
+    "brake": {
+      "enabled": true,
+      "process_noise": 500.0,
+      "measurement_noise": 4.0
+    },
+    "water_temp": {
+      "enabled": true,
+      "process_noise": 0.05,
+      "measurement_noise": 2.0
+    }
+  },
   "min_valid_lap_sec": 30.0,
   "lap_hold_sec": 5.0,
   "fps": 59.94,

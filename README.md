@@ -33,6 +33,7 @@ Instead of writing thousands of intermediate PNG files to disk, RGBA HUD frames 
 - **Resampling & Interpolation**:
   - Frame-accurate resampling (`59.94` as `60000/1001`, `29.97` as `30000/1001`, `30`, `60`, etc.).
   - Linear interpolation for analog channels (`Speed`, `RPM`, `Water Temp`, `Throttle`, `Brake`, `LatAcc`, `LonAcc`); step / previous-value hold for `Gear` (no decimal artifacts).
+  - Built-in 2-state **Kalman filter smoothing** for `Throttle`, `Brake`, and `Water Temp` (configurable per channel via `smoothing` in `config.json` and WebUI) to suppress sensor jitter and `1°C` flicker.
   - Missing/unrecorded channels (e.g., `Brake` or `Gear` in OBDII-only `.xrk` logs) gracefully render as `--`.
 - **Motorsport Telemetry HUD**:
   - Arc tachometer with redline glow, large digital Speed & Gear indicator, symmetric Brake & Throttle bars, Water Temp warning badge, circular **G-Force Friction Circle** (`G-Meter`), and top-corner Lap Timer card.
@@ -225,6 +226,7 @@ This project is licensed under the [MIT License](LICENSE).
 - **リサンプリング & 補間ルール**:
   - 出力 FPS（`59.94` = `60000/1001`、`29.97` = `30000/1001`、`30`、`60` 等）に合わせてフレーム単位でリサンプリング。
   - アナログ値（速度・RPM・水温・アクセル・ブレーキ・横G・前後G）は線形補間、ギアは直前値保持（Step）で小数点表示を防止します。
+  - **アクセル・ブレーキ・水温** には 2状態 **カルマンフィルタ平滑化**（`config.json` の `smoothing` および WebUI から調整・ON/OFF可能）を標準適用し、ペダルノイズや `1℃` 刻みのチラつきを抑えます。
   - 未収録チャンネル（OBDII のみ収録の `.xrk` におけるブレーキ・ギア等）は `--` として安全に表示します。
 - **モータースポーツ仕様の透過 HUD**:
   - レブリミット発光付き円弧タコメーター、大型デジタル速度＆ギア表示、対称ブレーキ＆アクセルバー、警告表示付き水温、円形 **加速度メーター（G-Force 摩擦円）**、ラップタイマー HUD を搭載。

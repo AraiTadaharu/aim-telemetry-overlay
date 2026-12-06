@@ -259,6 +259,22 @@
             </select>
           </div>
         </div>
+        <div style="border-top:1px solid var(--border); margin-top:8px; padding-top:10px;">
+          <label style="margin-bottom:6px;">カルマンフィルタ平滑化（アクセル・ブレーキ・水温）</label>
+          <div class="grid-2" style="align-items:center;">
+            <select id="kfPreset">
+              <option value="standard" selected>標準 (バランス)</option>
+              <option value="strong">強め (より滑らか)</option>
+              <option value="light">弱め (高レスポンス)</option>
+              <option value="off">OFF (生データ)</option>
+            </select>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <label class="chk-row" style="margin:0;"><input id="kfThrottle" type="checkbox" checked /> アクセル</label>
+              <label class="chk-row" style="margin:0;"><input id="kfBrake" type="checkbox" checked /> ブレーキ</label>
+              <label class="chk-row" style="margin:0;"><input id="kfWater" type="checkbox" checked /> 水温</label>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -379,6 +395,19 @@
         channels[k] = val ? val : null;
       }
       const [w, h] = el("outRes").value.split("x").map(Number);
+      const preset = el("kfPreset").value;
+      const pedalParams = preset === "strong"
+        ? { process_noise: 120.0, measurement_noise: 8.0 }
+        : preset === "light"
+          ? { process_noise: 1200.0, measurement_noise: 2.0 }
+          : { process_noise: 500.0, measurement_noise: 4.0 };
+      const waterParams = preset === "strong"
+        ? { process_noise: 0.01, measurement_noise: 4.0 }
+        : preset === "light"
+          ? { process_noise: 0.3, measurement_noise: 1.5 }
+          : { process_noise: 0.05, measurement_noise: 2.0 };
+      const kfOn = preset !== "off";
+
       return {
         channels,
         throttle_min: Number(el("thrMin").value) || 0,
@@ -391,6 +420,11 @@
         invert_lat_acc: el("invertLat").checked,
         invert_lon_acc: el("invertLon").checked,
         show_g_meter: el("showGMeter").checked,
+        smoothing: {
+          throttle: { enabled: kfOn && el("kfThrottle").checked, ...pedalParams },
+          brake: { enabled: kfOn && el("kfBrake").checked, ...pedalParams },
+          water_temp: { enabled: kfOn && el("kfWater").checked, ...waterParams }
+        },
         lap_hold_sec: Number(el("lapHoldSec").value) || 5.0,
         min_valid_lap_sec: Number(el("minValidLap").value) || 30.0,
         lap_hud_position: el("lapHudPos").value,
@@ -638,7 +672,7 @@
     for (const k of CHANNEL_KEYS) {
       el(`map_${k}`).addEventListener("change", refreshPreview);
     }
-    for (const id of ["rpmMax", "rpmRedline", "waterWarn", "thrMin", "thrMax", "brkMax", "gMax", "lapHoldSec", "showGMeter", "invertLat", "invertLon", "lapHudPos"]) {
+    for (const id of ["rpmMax", "rpmRedline", "waterWarn", "thrMin", "thrMax", "brkMax", "gMax", "lapHoldSec", "showGMeter", "invertLat", "invertLon", "lapHudPos", "kfPreset", "kfThrottle", "kfBrake", "kfWater"]) {
       el(id).addEventListener("change", schedulePreview);
     }
 

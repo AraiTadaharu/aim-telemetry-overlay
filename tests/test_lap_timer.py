@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from aim_overlay.config import OverlayConfig
+from aim_overlay.config import KalmanChannelConfig, OverlayConfig, SmoothingConfig
 from aim_overlay.lap_timer import (
     build_lap_timeline,
     evaluate_lap_state,
@@ -120,7 +120,18 @@ def test_resample_interpolation_and_step_gear_with_lap_slice(tmp_path: Path) -> 
         encoding="utf-8",
     )
 
-    cfg = OverlayConfig(brake_max=80.0, fps=10.0, min_valid_lap_sec=20.0, lap_hold_sec=5.0)
+    no_smooth = SmoothingConfig(
+        throttle=KalmanChannelConfig(enabled=False),
+        brake=KalmanChannelConfig(enabled=False),
+        water_temp=KalmanChannelConfig(enabled=False),
+    )
+    cfg = OverlayConfig(
+        brake_max=80.0,
+        fps=10.0,
+        min_valid_lap_sec=20.0,
+        lap_hold_sec=5.0,
+        smoothing=no_smooth,
+    )
     data = parse_aim_csv(csv_file, config=cfg)
     timeline = build_lap_timeline(0.0, 60.0, data.beacon_markers, cfg.min_valid_lap_sec)
 

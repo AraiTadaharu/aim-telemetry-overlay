@@ -143,6 +143,34 @@ class ChannelMapping(BaseModel):
         }
 
 
+class KalmanChannelConfig(BaseModel):
+    """Kalman filter parameters for an individual telemetry channel."""
+
+    enabled: bool = True
+    process_noise: float = Field(default=500.0, gt=0.0)
+    measurement_noise: float = Field(default=4.0, gt=0.0)
+
+
+class SmoothingConfig(BaseModel):
+    """Per-channel Kalman smoothing configuration (throttle, brake, water_temp)."""
+
+    throttle: KalmanChannelConfig = Field(
+        default_factory=lambda: KalmanChannelConfig(
+            enabled=True, process_noise=500.0, measurement_noise=4.0
+        )
+    )
+    brake: KalmanChannelConfig = Field(
+        default_factory=lambda: KalmanChannelConfig(
+            enabled=True, process_noise=500.0, measurement_noise=4.0
+        )
+    )
+    water_temp: KalmanChannelConfig = Field(
+        default_factory=lambda: KalmanChannelConfig(
+            enabled=True, process_noise=0.05, measurement_noise=2.0
+        )
+    )
+
+
 class OverlayConfig(BaseModel):
     """Validated runtime configuration for overlay generation."""
 
@@ -158,6 +186,7 @@ class OverlayConfig(BaseModel):
     invert_lat_acc: bool = False
     invert_lon_acc: bool = False
     show_g_meter: bool = True
+    smoothing: SmoothingConfig = Field(default_factory=SmoothingConfig)
     min_valid_lap_sec: float = Field(default=30.0, ge=0.0)
     lap_hold_sec: float = Field(default=5.0, ge=0.0)
     fps: float = Field(default=59.94, gt=0.0)

@@ -6,13 +6,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from aim_overlay.config import OverlayConfig
+from aim_overlay.config import KalmanChannelConfig, OverlayConfig
 from aim_overlay.parser import (
     ParsedAimData,
     format_gear_value,
     normalize_brake,
     normalize_throttle,
 )
+from aim_overlay.smoothing import kalman_filter_1d
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,6 +298,22 @@ def _extract_numeric_series(values: np.ndarray) -> np.ndarray:
     return np.interp(idx, idx[finite_mask], arr[finite_mask])
 
 
+def _maybe_kalman(
+    raw_t: np.ndarray,
+    raw_values: np.ndarray,
+    kalman_cfg: KalmanChannelConfig,
+) -> np.ndarray:
+    """Apply 2-state Kalman smoothing over the full timeline when enabled."""
+    if not kalman_cfg.enabled:
+        return raw_values
+    return kalman_filter_1d(
+        raw_t,
+        raw_values,
+        process_noise=kalman_cfg.process_noise,
+        measurement_noise=kalman_cfg.measurement_noise,
+    )
+
+
 def resample_telemetry(
     data: ParsedAimData,
     config: OverlayConfig,
@@ -328,16 +345,26 @@ def resample_telemetry(
         if "rpm" in ch
         else None
     )
-    water_i = (
-        np.interp(t_frames, raw_t, _extract_numeric_series(df[ch["water_temp"]].to_numpy(dtype=np.float64)))
-        if "water_temp" in ch
-        else None
-    )
+    if "water_temp" in ch:
+        raw_water = _maybe_kalman(
+            raw_t,
+            _extract_numeric_series(df[ch["water_temp"]].to_numpy(dtype=np.float64)),
+            config.smoothing.water_temp,
+        )
+        water_i = np.interp(t_frames, raw_t, raw_water)
+    else:
+        water_i = None
+
     if "throttle" in ch:
         raw_throttle = normalize_throttle(
             _extract_numeric_series(df[ch["throttle"]].to_numpy(dtype=np.float64)),
             throttle_min=config.throttle_min,
             throttle_max=config.throttle_max,
+        )
+        raw_throttle = np.clip(
+            _maybe_kalman(raw_t, raw_throttle, config.smoothing.throttle),
+            0.0,
+            100.0,
         )
         throttle_i = np.clip(np.interp(t_frames, raw_t, raw_throttle), 0.0, 100.0)
     else:
@@ -347,6 +374,11 @@ def resample_telemetry(
         raw_brake = normalize_brake(
             _extract_numeric_series(df[ch["brake"]].to_numpy(dtype=np.float64)),
             brake_max=config.brake_max,
+        )
+        raw_brake = np.clip(
+            _maybe_kalman(raw_t, raw_brake, config.smoothing.brake),
+            0.0,
+            100.0,
         )
         brake_i = np.clip(np.interp(t_frames, raw_t, raw_brake), 0.0, 100.0)
     else:
